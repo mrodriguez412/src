@@ -5,7 +5,7 @@
     6/7 d-pad.
 
 ros2 launch vsv_teleop vsv_teleop.launch.py [max_speed:=1.5] [invert_steer:=false]
-    [arm_lateral_axis:=2] [arm_vertical_axis:=3] [arm_forward_axis:=6]
+    [arm_reach_axis:=2] [arm_vertical_axis:=3] [arm_along_axis:=15]
     [deploy_button:=0] [park_button:=1] [arm_move_button:=2]
 
 Start the simulation (Play) BEFORE this launch: vsv_driver and arm_ik give up
@@ -26,9 +26,14 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('max_speed', default_value='1.5'),
         DeclareLaunchArgument('invert_steer', default_value='false'),
-        DeclareLaunchArgument('arm_lateral_axis', default_value='2'),
+        # Arm IK twist axes, measured in the sim (the assignment text swaps x and y):
+        #   linear.x = reach: tool away from / toward the truck  -> right stick left/right
+        #   linear.z = height                                    -> right stick up/down
+        #   linear.y = slide along the truck (rarely useful)     -> off by default
+        # teleop_geom pads the joystick axes with 10 zeros, so 15 = an always-zero axis.
+        DeclareLaunchArgument('arm_reach_axis', default_value='2'),
         DeclareLaunchArgument('arm_vertical_axis', default_value='3'),
-        DeclareLaunchArgument('arm_forward_axis', default_value='6'),
+        DeclareLaunchArgument('arm_along_axis', default_value='15'),
         # arm tip speed at full stick [m/s]; arm_ik clamps at arm_max_velocity
         DeclareLaunchArgument('arm_velocity', default_value='0.6'),
         DeclareLaunchArgument('arm_max_velocity', default_value='1.0'),
@@ -84,8 +89,8 @@ def generate_launch_description():
 
         # Arm tip: right stick; green = deploy, red = park, blue = velocity mode
         Node(package='vrep_vsv_driver', executable='teleop_geom', name='teleop_geom',
-             parameters=[{'~/axis_arm_x': arg('arm_forward_axis', int),
-                          '~/axis_arm_y': arg('arm_lateral_axis', int),
+             parameters=[{'~/axis_arm_x': arg('arm_reach_axis', int),
+                          '~/axis_arm_y': arg('arm_along_axis', int),
                           '~/axis_arm_z': arg('arm_vertical_axis', int),
                           '~/arm_velocity': arg('arm_velocity', float),
                           '~/home_button': arg('park_button', int),
