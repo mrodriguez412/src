@@ -6,8 +6,9 @@ learns by imitation: a human demonstrates, we record (image, arm command)
 pairs, and we train the CNN on them.
 
 This is Project2's `shore_follower_observe` and `shore_follower_drive_base`,
-adapted to the arm. The package name is new so that it does not clash with
-the Project2 packages: colcon refuses duplicate package names.
+adapted to the arm. It is a separate package because
+`FinalProject/shore_follower_observe` and `shore_follower_drive_base` are used
+for Objective 3 (truck steering from the cabin camera).
 
 | Kinect image | What the operator does | Label |
 |---|---|---|
@@ -117,12 +118,17 @@ The training script uses these files automatically when they exist.
 
 ## 5. Train (GPU server)
 
-Copy `Recorded_data_arm/` and `Project2/pytorch_models_base/` to the server,
-activate a venv with torch, albumentations, torchinfo and tensorboard, then:
+The network is `CNNModel` in `FinalProject/pytorch_models_base`, a small
+VGG-style CNN with about 0.3 M parameters. A checkpoint only loads with the
+architecture it was trained with, so retrain after any change to `model.py`.
+
+If your home folder is visible on the server, run in place. Otherwise copy
+`Recorded_data_arm/` and `FinalProject/pytorch_models_base/` there first.
+Activate a venv with torch, albumentations, torchinfo and tensorboard, then:
 
 ```bash
 FinalProject/shore_follower_arm/scripts/train_arm_shore.sh \
-    /path/Recorded_data_arm /path/pytorch_models_base
+    FinalProject/Recorded_data_arm FinalProject/pytorch_models_base
 ```
 
 Checkpoints are written to `Recorded_data_arm/output/models/model_ce_epXX_valYY.pt`.

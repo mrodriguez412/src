@@ -6,7 +6,7 @@
 # <dataset_dir> is Recorded_data_arm. If clean_and_split.py was run, it uses
 # train/labels_clean_train.txt and train/labels_clean_val.txt; otherwise it
 # uses train/labels.txt and val/labels.txt.
-# <pytorch_models_base_dir> is the Project2 package folder (the one that
+# <pytorch_models_base_dir> is FinalProject/pytorch_models_base (the folder that
 # contains pytorch_models_base/train.py).
 # Activate a torch venv first, e.g.
 #   source /cs-share/pradalier/venv/torch-gpu-ros2/bin/activate
