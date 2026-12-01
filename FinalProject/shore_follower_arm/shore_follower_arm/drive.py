@@ -36,8 +36,8 @@ class ArmShoreDrive(Node):
         p = self.declare_parameter
         model_path = p('model', '').value
         self.regression = p('regression', False).value
-        self.lateral_speed = p('lateral_speed', 0.4).value
-        self.max_speed = p('max_speed', 0.6).value
+        self.lateral_speed = p('lateral_speed', 0.7).value
+        self.max_speed = p('max_speed', 1.0).value
         dropout = p('dropout', 0.5).value
 
         self.model = CNNModel(3, 1 if self.regression else 3, dropout)

@@ -35,7 +35,7 @@ def generate_launch_description():
         DeclareLaunchArgument('arm_vertical_axis', default_value='3'),
         DeclareLaunchArgument('arm_along_axis', default_value='15'),
         # arm tip speed at full stick [m/s]; arm_ik clamps at arm_max_velocity
-        DeclareLaunchArgument('arm_velocity', default_value='0.6'),
+        DeclareLaunchArgument('arm_velocity', default_value='0.9'),
         DeclareLaunchArgument('arm_max_velocity', default_value='1.0'),
         # buttons: deploy tool (green), park tool (red), arm velocity mode (blue)
         DeclareLaunchArgument('deploy_button', default_value='0'),

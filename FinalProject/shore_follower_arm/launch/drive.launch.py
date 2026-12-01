@@ -1,6 +1,10 @@
 """Let the CNN steer the arm laterally.
 
 ros2 launch shore_follower_arm drive.launch.py model:=<checkpoint.pt> [regression:=false]
+    [output:=/arm_mux/autoCommand]
+
+With the height keeper (Objective 2b) use tool_height_control arm_auto.launch.py,
+which starts this node with output:=/arm_height/input.
 
 The node publishes on /arm_mux/autoCommand. Deploy the tool (green), enter
 velocity mode (blue), then switch the arm mux to the network:
@@ -18,7 +22,9 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('model', description='trained checkpoint (.pt)'),
         DeclareLaunchArgument('regression', default_value='false'),
-        DeclareLaunchArgument('lateral_speed', default_value='0.4',
+        DeclareLaunchArgument('output', default_value='/arm_mux/autoCommand',
+                              description='where the lateral arm command goes'),
+        DeclareLaunchArgument('lateral_speed', default_value='0.7',
                               description='arm lateral speed [m/s] when the network is sure'),
         Node(package='shore_follower_arm', executable='drive', name='shore_follower_arm_drive',
              parameters=[{
@@ -29,6 +35,6 @@ def generate_launch_description():
                  'dropout': 0.5,
              }],
              remappings=[('~/image', '/vrep/kision/image'),
-                         ('~/twist', '/arm_mux/autoCommand')],
+                         ('~/twist', LaunchConfiguration('output'))],
              output='screen'),
     ])

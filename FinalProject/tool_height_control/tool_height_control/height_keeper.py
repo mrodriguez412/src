@@ -84,13 +84,19 @@ class HeightKeeper(Node):
         # tool bottom face in the tool frame: x +-half_width, z +-half_length (y is up)
         self.tool_half_width = p('tool_half_width', 0.10).value
         self.tool_half_length = p('tool_half_length', 0.50).value
-        self.fit_radius = p('slope_fit_radius', 1.0).value
+        self.fit_radius = p('slope_fit_radius', 0.6).value
         self.max_extrapolation = p('max_slope_extrapolation', 0.4).value
+        # The kinect sees a ~0.3 m strip ahead of the tool centre, the bar is
+        # 1 m long across it: its ends are usually over ground never observed.
+        # There, assume the ground may rise by unseen_slope x (distance to the
+        # nearest observed point). 0 = trust the plane fit only.
+        self.unseen_slope = p('unseen_slope', 0.3).value
+        self.seen_tolerance = p('seen_tolerance', 0.08).value
         self.lookahead = p('lookahead_time', 0.6).value
-        self.clearance = p('clearance', 0.10).value
-        self.gain = p('gain', 3.0).value
-        self.max_up = p('max_up_speed', 0.6).value
-        self.max_down = p('max_down_speed', 0.3).value
+        self.clearance = p('clearance', 0.30).value
+        self.gain = p('gain', 4.0).value
+        self.max_up = p('max_up_speed', 1.0).value
+        self.max_down = p('max_down_speed', 0.5).value
         self.input_timeout = p('input_timeout', 0.5).value
         self.data_timeout = p('data_timeout', 0.5).value
         self.enabled = p('enabled', True).value
@@ -106,6 +112,8 @@ class HeightKeeper(Node):
         self.input_time = -1e9
         self.prev_tool = None                      # (t, x, y) for the velocity estimate
         self.vel = np.zeros(2)
+        self.prev_target = None                    # (t, target) for the feed-forward
+        self.target_rate = 0.0
 
         self.create_subscription(CameraInfo, '~/camera_info', self.info_cb, 1)
         self.create_subscription(Image, '~/depth', self.depth_cb, qos_profile_sensor_data)
@@ -229,9 +237,26 @@ class HeightKeeper(Node):
                 ground = np.minimum(ground, surface + self.max_extrapolation)
                 plane_top = float(ground.max())
                 candidates.append(float((ground - cz).max()))   # origin z putting every corner on the plane
+            # 4. corners over ground never observed: bound how high it could be
+            fit = self.pts[dist < self.fit_radius + self.tool_half_length]
+            if self.unseen_slope > 0 and len(fit):
+                cw = np.vstack([corners[:, :2], corners[:, :2] + ahead]) + np.array([ax, ay])
+                cz = np.concatenate([corners[:, 2], corners[:, 2]])
+                d2 = ((cw[:, None, :] - fit[None, :, :2]) ** 2).sum(axis=2)
+                j = d2.argmin(axis=1)
+                d = np.sqrt(d2[np.arange(len(cw)), j])
+                bound = fit[j, 2] + self.unseen_slope * np.maximum(0.0, d - self.seen_tolerance)
+                candidates.append(float((bound - cz).max()))
         if candidates:
             target = max(candidates) + self.clearance
-            vz = float(np.clip(self.gain * (target - tool.z), -self.max_down, self.max_up))
+            # feed-forward: when the required height is rising (climbing a
+            # slope), climb at least that fast instead of waiting for an error
+            if self.prev_target is not None and now > self.prev_target[0]:
+                rate = (target - self.prev_target[1]) / (now - self.prev_target[0])
+                self.target_rate = 0.7 * self.target_rate + 0.3 * rate
+            self.prev_target = (now, target)
+            ff = max(0.0, self.target_rate)
+            vz = float(np.clip(self.gain * (target - tool.z) + ff, -self.max_down, self.max_up))
             if tool.z < target - self.clearance:
                 vz = self.max_up  # a corner is (about to be) below the ground: get out
         # no surface data: hold the height (vz = 0)
