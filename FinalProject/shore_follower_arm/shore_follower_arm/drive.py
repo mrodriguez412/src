@@ -38,6 +38,9 @@ class ArmShoreDrive(Node):
         self.regression = p('regression', False).value
         self.lateral_speed = p('lateral_speed', 0.7).value
         self.max_speed = p('max_speed', 1.0).value
+        # constant outward push [m/s]: the network then settles with the tool
+        # a bit past the line, further from the truck
+        self.reach_bias = p('reach_bias', 0.0).value
         dropout = p('dropout', 0.5).value
 
         self.model = CNNModel(3, 1 if self.regression else 3, dropout)
@@ -62,6 +65,7 @@ class ArmShoreDrive(Node):
             cmd.linear.x = float(self.lateral_speed * (prob[AWAY] - prob[TOWARD]))
             self.get_logger().debug('P(toward, hold, away) = %.2f %.2f %.2f'
                                     % (prob[TOWARD], prob[HOLD], prob[AWAY]))
+        cmd.linear.x += self.reach_bias
         cmd.linear.x = max(-self.max_speed, min(self.max_speed, cmd.linear.x))
         if rclpy.ok():  # a frame can still be in flight while shutting down
             self.pub.publish(cmd)

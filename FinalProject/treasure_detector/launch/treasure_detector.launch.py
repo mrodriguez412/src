@@ -35,7 +35,7 @@ def generate_launch_description():
                 # declare a treasure when the fused evidence is strong AND the
                 # detector actually produced a high peak nearby
                 'llr_threshold': 30.0,
-                'peak_signal_threshold': 0.6,
+                'peak_signal_threshold': 0.4,  # background never exceeds 0.144
                 'min_separation': 6.0,
             }]),
         Node(

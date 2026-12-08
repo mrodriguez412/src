@@ -18,7 +18,7 @@ setup(
     zip_safe=True,
     maintainer='cedricp',
     maintainer_email='cedric.pradalier@georgiatech-metz.fr',
-    description='TODO: Package description',
+    description='Objective 3: CNN on the cabin camera steers the truck along the shore',
     license='Apache-2.0',
     tests_require=['pytest'],
     entry_points={

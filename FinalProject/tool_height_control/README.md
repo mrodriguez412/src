@@ -49,6 +49,11 @@ The gap is measured between the tool's bottom face (the whole bar, real
 orientation) and the true terrain under it; below 0 means contact. Each run
 starts from a fresh simulator.
 
+These runs used `clearance` 0.10 m and climb/descent limits of 0.6/0.3 m/s.
+The defaults were later raised to 0.30 m and 1.0/0.5 m/s after the tool
+still touched in the user's tests. That adds 20 cm of margin everywhere: the
+tool now rides ~0.45 m over flat ground instead of ~0.25 m.
+
 **Sideways onto the hill:** the truck circles the hill, bringing the tool
 from flat ground to 4.3 m from the centre (~1 m up the flank) and back.
 
@@ -83,6 +88,9 @@ tool climbs to 2.35 m.
 
 ## Run
 
+Easiest: `../run_all.sh auto` starts it with everything else (gap set with
+`CLEARANCE=...`). On its own:
+
 ```bash
 # Objectives 2a + 2b together (network steers sideways, keeper steers height)
 ros2 launch tool_height_control arm_auto.launch.py model:=<2a checkpoint.pt>
@@ -100,8 +108,18 @@ ros2 service call /arm_mux/select topic_tools_interfaces/srv/MuxSelect "{topic: 
 
 Launch arguments:
 
-- `clearance` (default 0.30 m)
-- `unseen_slope` (default 0.3)
+| Argument | Default | Meaning |
+|---|---|---|
+| `clearance` | 0.30 m | gap between the tool bottom and the highest surface |
+| `unseen_slope` | 0.3 | how fast ground the kinect has not seen may rise (bar ends): 0 = lowest flight, more = safer |
+| `input` | `/arm_height/input` | lateral command passed through (2a network, or `/teleop_arm/twistCommand` for the joystick) |
+| `output` | `/arm_mux/autoCommand` | merged command for the arm mux |
+| `reach_bias` (`arm_auto` only) | 0.2 m/s | passed to the 2a network, see `shore_follower_arm` |
+
+Other node parameters: `max_up_speed` (1.0), `max_down_speed` (0.5),
+`gain` (4), `lookahead_time` (0.6 s), `memory_time` (8 s),
+`slope_fit_radius` (0.6 m), and the tool size (`tool_bottom_offset`,
+`tool_half_length`, `tool_half_width`).
 
 Diagnostics are published on `/height_keeper/state`:
 `[tool z, target z, highest surface seen, plane under the corners, vz]`.

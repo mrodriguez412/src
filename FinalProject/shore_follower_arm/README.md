@@ -37,18 +37,20 @@ that direction.
 ## 2. Launch (simulation playing first)
 
 ```bash
-ros2 launch vsv_teleop vsv_teleop.launch.py
-rqt_image_view /vrep/kision/image          # steer the arm from THIS view
+ros2 launch vsv_teleop vsv_teleop.launch.py deploy_button:=2 park_button:=1 arm_move_button:=3
+ros2 run rqt_image_view rqt_image_view /vrep/kision/image   # steer the arm from THIS view
 ros2 launch shore_follower_arm record.launch.py \
     out_dir:=$HOME/ros2_ws/src/FinalProject/Recorded_data_arm/train
 ```
 
 Recording starts **on**. Button `toggle_button` (default 3) pauses and
 resumes it. Find the index with `ros2 topic echo /joy --field buttons`.
+Pick a button not used for deploy/park/move: on our pad, **move is 3**, so
+pass another `toggle_button:=N`, or pressing move also pauses the recording.
 
 An image is saved only when:
 
-- the arm is in velocity mode (blue button), and
+- the arm is in velocity mode (move button), and
 - the tool has moved 15 cm since the last image.
 
 Each class is capped at 1500 images. Running again with the same `out_dir`
@@ -131,16 +133,39 @@ FinalProject/shore_follower_arm/scripts/train_arm_shore.sh \
     FinalProject/Recorded_data_arm FinalProject/pytorch_models_base
 ```
 
-Checkpoints are written to `Recorded_data_arm/output/models/model_ce_epXX_valYY.pt`.
-Keep the one with the best `valYY` and copy it back.
+Checkpoints are written to `Recorded_data_arm/output/models/model_ce_epXX_valYY.pt`
+(a file is saved only when validation improves). Small enough to train on a
+CPU too, in ~2 minutes.
 
-## 6. Test
+### Current model
+
+`Recorded_data_arm/output_small/models/model_ce_ep26_val62.pt`, 50 epochs on
+1085 train / 259 val images.
+
+- **Accuracy:** 62 % on validation. Almost all errors are "hold" vs "move"
+  on images where the line is visible, where the human labels themselves are
+  inconsistent (reaction delay).
+- **Moving the wrong way** (in ↔ out): 2 % of answers.
+- **Mean command on validation images:**
+  - all grey: +0.60 (out);
+  - line visible: 0.00 (hold);
+  - all earth: −0.76 (in).
+
+Epoch 26 was picked over epoch 44 (63 %) because epoch 44 drifts outward on
+the line (+0.20).
+
+## 6. Run
+
+Easiest: `../run_all.sh auto` runs this network together with the height
+keeper (2b) and hands them the arm. On its own:
 
 ```bash
 ros2 launch shore_follower_arm drive.launch.py model:=/path/model_ce_epXX_valYY.pt
 ```
 
-1. Deploy the tool (green), then enter velocity mode (blue).
+With the height keeper: `ros2 launch tool_height_control arm_auto.launch.py model:=...`.
+
+1. Deploy the tool, then enter velocity mode (move button).
 2. Hand the arm to the network:
 
    ```bash
@@ -151,5 +176,12 @@ ros2 launch shore_follower_arm drive.launch.py model:=/path/model_ce_epXX_valYY.
 3. Drive along the shore in your chosen direction.
 4. Take the arm back with `{topic: /teleop_arm/twistCommand}`.
 
-The arm speed is `lateral_speed × (P(away) − P(toward))`, so it slows down
-when the network hesitates.
+The reach command is `lateral_speed × (P(away) − P(toward)) + reach_bias`.
+It slows down when the network hesitates.
+
+| Argument | Default | Meaning |
+|---|---|---|
+| `lateral_speed` | 0.7 m/s | reach speed when the network is sure |
+| `reach_bias` | 0.2 m/s | constant outward push: the arm settles where the network's "pull in" cancels it, i.e. with the tool a bit past the line, further from the truck (added to reach treasures far from the truck's path; 0 = off) |
+| `output` | `/arm_mux/autoCommand` | `arm_auto.launch.py` sets `/arm_height/input`, so the height keeper adds `linear.z` |
+| `regression` | false | true for a network trained with `--loss_func huber` (3rd label column) |

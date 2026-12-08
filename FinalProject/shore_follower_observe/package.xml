@@ -3,7 +3,7 @@
 <package format="3">
   <name>shore_follower_observe</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
+  <description>Objective 3: records cabin-camera images labelled with the human driver steering (imitation learning dataset)</description>
   <maintainer email="cedricp@todo.todo">cedricp</maintainer>
   <license>Apache-2.0</license>
 

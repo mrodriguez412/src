@@ -26,6 +26,7 @@
 #   ARM_MODEL     objective 2a checkpoint
 #   TRUCK_MODEL   objective 3 checkpoint
 #   CLEARANCE [0.30]  gap between the tool bottom and the ground (m)
+#   REACH_BIAS [0.2]  extra outward arm speed (m/s): the tool sits further out than the line
 #   START_DETECTOR [1] START_ARM [1] START_TRUCK [1] START_RVIZ [0]   set 0/1 to skip/add parts
 # Example: START_TRUCK=0 CLEARANCE=0.4 ./run_all.sh
 
@@ -38,6 +39,7 @@ MOVE_BUTTON="${MOVE_BUTTON:-3}"
 ARM_MODEL="${ARM_MODEL:-$FP/Recorded_data_arm/output_small/models/model_ce_ep26_val62.pt}"
 TRUCK_MODEL="${TRUCK_MODEL:-$FP/Recorded_data_shore/output/models/model_ce_ep23_val74.pt}"
 CLEARANCE="${CLEARANCE:-0.30}"
+REACH_BIAS="${REACH_BIAS:-0.5}"
 START_DETECTOR="${START_DETECTOR:-1}"
 START_ARM="${START_ARM:-1}"
 START_TRUCK="${START_TRUCK:-1}"
@@ -170,7 +172,7 @@ say "robot ready"
 [ "$START_DETECTOR" = 1 ] && start detector ros2 launch treasure_detector treasure_detector.launch.py
 
 [ "$START_ARM" = 1 ] && start arm ros2 launch tool_height_control arm_auto.launch.py \
-    model:="$ARM_MODEL" clearance:="$CLEARANCE"
+    model:="$ARM_MODEL" clearance:="$CLEARANCE" reach_bias:="$REACH_BIAS"
 
 if [ "$START_TRUCK" = 1 ]; then
     # objective 3 network on its own: the teammate's start.launch.py also starts

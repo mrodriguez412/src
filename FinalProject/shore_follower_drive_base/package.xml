@@ -3,7 +3,7 @@
 <package format="3">
   <name>shore_follower_drive_base</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
+  <description>Objective 3: CNN on the cabin camera steers the truck along the shore</description>
   <maintainer email="cedric.pradalier@georgiatech-metz.fr">cedricp</maintainer>
   <license>Apache-2.0</license>
 

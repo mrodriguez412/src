@@ -15,7 +15,7 @@ setup(
     zip_safe=True,
     maintainer='cedricp',
     maintainer_email='cedric.pradalier@georgiatech-metz.fr',
-    description='TODO: Package description',
+    description='CNN model and training script shared by the shore followers (objectives 2a and 3)',
     license='Apache-2.0',
     tests_require=['pytest'],
     entry_points={

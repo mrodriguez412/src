@@ -3,7 +3,7 @@
 <package format="3">
   <name>vrep_vsv_driver</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
+  <description>Course drivers for the VSV truck in CoppeliaSim: Ackermann kinematics, arm IK, arm joystick teleop</description>
   <maintainer email="cedric.pradalier@georgiatech-metz.fr">cedricp</maintainer>
   <license>Apache-2.0</license>
 

@@ -65,7 +65,7 @@ class TreasureDetector(Node):
             treasure_z=p('treasure_z', 0.0).value)
         # detection logic
         self.llr_threshold = p('llr_threshold', 30.0).value
-        self.peak_signal = p('peak_signal_threshold', 0.6).value
+        self.peak_signal = p('peak_signal_threshold', 0.4).value
         self.peak_signal_radius = p('peak_signal_radius', 3.0).value
         self.min_separation = p('min_separation', 6.0).value
         self.search_radius = p('search_radius', 5.0).value
@@ -121,16 +121,20 @@ class TreasureDetector(Node):
             est = self._estimate(det.x, det.y)
             det.update(est, self.grid.max_signal_near(est['x'], est['y'],
                                                       self.peak_signal_radius))
-        # 2. look for new peaks away from the known treasures
-        while True:
-            exclude = [(d.x, d.y, self.min_separation) for d in self.detections]
+        # 2. look for new peaks away from the known treasures, best first
+        skipped = []  # peaks with evidence but no high detector reading yet
+        for _ in range(20):
+            exclude = [(d.x, d.y, self.min_separation) for d in self.detections] + skipped
             peak = self.grid.global_peak(exclude)
             if peak is None or peak[0] < self.llr_threshold:
                 break
             _, px, py = peak
             max_sig = self.grid.max_signal_near(px, py, self.peak_signal_radius)
             if max_sig < self.peak_signal:
-                break  # evidence exists, but no high detector peak yet
+                # not confirmed yet: set it aside and check the next peak, so it
+                # cannot hide a weaker but confirmed treasure elsewhere
+                skipped.append((px, py, self.min_separation))
+                continue
             det = Detection(len(self.detections) + 1, self._estimate(px, py), max_sig)
             self.detections.append(det)
             self.get_logger().info(

@@ -35,9 +35,16 @@ LLR(c) += log p(s | f(|tool - c|)) - log p(s | f_background)
 - High readings vote **for** a ring around the tool. Low readings vote
   **against** the cells close to the tool. Rings taken from different tool
   positions intersect at the treasure.
-- A treasure is declared when the best cell exceeds `llr_threshold` **and**
-  a detector reading of at least `peak_signal_threshold` was seen within 3 m
-  (the "high peak").
+- A treasure is declared when a cell exceeds `llr_threshold` (30) **and** a
+  detector reading of at least `peak_signal_threshold` (0.4) was seen within
+  3 m: the "high peak". Background never exceeds 0.144. In practice the tool
+  must pass within ~3 m of the treasure.
+- Candidates are checked best first. A candidate with a high score but no
+  high reading yet (e.g. passed at 3.5 m) is set aside for that round and the
+  next one is checked, so it cannot hide a weaker but confirmed treasure.
+- Beyond 5 m the sensor reads pure background, so a treasure the tool never
+  came within ~3 m of cannot be detected, whatever the thresholds. Treasures
+  next to the edge of the explored band in the heat map are at risk.
 - Each estimate is the posterior mean of its mode, with a covariance (drawn as
   an ellipse). It is refined every 0.5 s as new readings arrive.
 
@@ -52,19 +59,29 @@ following a curved shore.
 
 ## Run
 
+`run_all.sh` starts the detector with everything else. On its own:
+
 ```bash
-ros2 launch vrep_vsv_driver vsv_geom_mux.launch.py      # robot + joystick
+ros2 launch vsv_teleop vsv_teleop.launch.py deploy_button:=2 park_button:=1 arm_move_button:=3
 ros2 launch treasure_detector treasure_detector.launch.py   # detector + eval
 # optional calibration log:  ... calib_csv:=/tmp/calib.csv
 ros2 run treasure_detector fit_sensor_model /tmp/calib.csv --plot calib.png
 ```
 
+Restarting the detector clears its map and its detections.
+
 In RViz (fixed frame `world`), add:
 
 - **MarkerArray** `/treasure_detector/markers`: green = confirmed, orange = ambiguous.
 - **Map** `/treasure_detector/heatmap`: votes over everything explored so far,
-  max-pooled to 25 cm cells (`heatmap_resolution`). 100 = detection threshold,
-  unknown = never sensed. Use the `costmap` color scheme.
+  max-pooled to 25 cm cells (`heatmap_resolution`).
+  - Each cell is shaded relative to the strongest cell within 10 m
+    (`heatmap_window`): 100 (black) = the best spot nearby, a ring with half
+    its evidence = 50, 0 = no evidence, unknown = never sensed.
+  - The scaling is for display only; detection uses the raw scores.
+  - Rings fade as readings from more positions accumulate.
+  - A dark spot with no marker is an unconfirmed candidate, or the mirror
+    image of a treasure found next to it.
 
 `/treasure_detector/detections` (PoseArray) carries the estimates for other
 nodes. `treasure_eval` compares them with the ground-truth `Treasure<i>` TF
@@ -82,6 +99,6 @@ curved pass (error < 15 cm), a straight pass (flagged ambiguous), background
 only (no detection), and a truck parked at 5 m after the pass (no drift).
 
 
-ideas
+## Ideas
 
-slow down the car when the arm tip wants to move a big distance
+- Slow down the car when the arm tip wants to move a big distance.

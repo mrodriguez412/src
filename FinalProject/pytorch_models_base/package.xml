@@ -3,7 +3,7 @@
 <package format="3">
   <name>pytorch_models_base</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
+  <description>CNN model (small VGG, 32x32 input) and training script shared by the shore followers (objectives 2a and 3)</description>
   <maintainer email="cedric.pradalier@georgiatech-metz.fr">cedricp</maintainer>
   <license>Apache-2.0</license>
 

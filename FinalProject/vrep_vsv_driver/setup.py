@@ -18,7 +18,7 @@ setup(
     zip_safe=True,
     maintainer='cedricp',
     maintainer_email='cedric.pradalier@georgiatech-metz.fr',
-    description='TODO: Package description',
+    description='Course drivers for the VSV truck: Ackermann kinematics, arm IK, arm joystick teleop',
     license='Apache-2.0',
     tests_require=['pytest'],
     entry_points={
